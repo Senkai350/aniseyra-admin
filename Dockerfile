@@ -1,7 +1,7 @@
 FROM node:24-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm install --package-lock-only --ignore-scripts --no-audit --no-fund && npm ci
+RUN npm ci
 COPY . .
 RUN npm run build
 

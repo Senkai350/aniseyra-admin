@@ -22,7 +22,7 @@ Tailwind CSS 4, OpenVue 1.2 (MIT) и Lucide. Тёмная палитра AniSeyr
 Запустить aniseyra-backend и PostgreSQL по инструкции в его README.
 Использовать Node.js 24.
 
-    npm install
+    npm ci
     npm run dev
 
 Открыть http://127.0.0.1:1421. Вход — логин и пароль администратора backend.
@@ -64,4 +64,4 @@ HTTP origin бэкенда (без /api и без завершающего сл�
 
 ## OpenVue migration
 
-OpenVue 1.2.0 and @openvue/themes 1.2.0 are pinned in package.json. Run npm install once after updating from Reka UI to refresh package-lock.json. Until the refreshed lock is committed, CI and Docker resolve the new dependencies before npm ci. API calls, role checks and server pagination remain unchanged.
+OpenVue 1.2.0 and @openvue/themes 1.2.0 are pinned in package.json. The dependency lock is committed, and CI and Docker use npm ci. API calls, role checks and server pagination remain unchanged.
