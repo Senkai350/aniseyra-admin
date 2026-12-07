@@ -91,7 +91,7 @@ const confirmAction = useConfirmAction();
             </div>
             <label class="field"><span>Файл сборки</span><div class="flex items-center flex-wrap gap-2"><FileUpload :key="filePickerKey" mode="basic" custom-upload :auto="false" :max-file-size="268435456" :disabled="busy" :accept="'.'+form.kind" choose-label="Выбрать файл" :choose-button-props="{type:'button',severity:'secondary'}" @select="choose" /><Button v-if="file" variant="ghost" :disabled="busy" @click="resetFile">Очистить</Button></div><small>До 256 МиБ. Загружайте уже подписанные сборки.</small></label>
             <label class="field"><span>Имя файла</span><InputText v-model="form.fileName" required pattern="[A-Za-z0-9._-]+" maxlength="255" :disabled="busy"  /></label>
-            <label class="field"><span>Подпись Tauri Updater (если есть)</span><InputText v-model="form.signature" maxlength="8192" :disabled="busy" placeholder="Содержимое .sig"  /></label>
+            <label class="field"><span>Подпись обновления Ed25519</span><InputText v-model="form.signature" maxlength="8192" :disabled="busy" placeholder="128 HEX-символов из sign-update.py" /><small>Для автообновления Windows (EXE) и Android (APK) используйте scripts/sign-update.py из AniMex. Неподписанные файлы доступны для ручного скачивания, но клиент не установит их автоматически.</small></label>
             <div class="modal-actions"><Button :disabled="busy" @click="uploadOpen=false;resetFile()">Отмена</Button><Button variant="primary" type="submit" :busy="busy" :disabled="!file"><Upload :size="16" /> Загрузить</Button></div>
           </form>
         </div>
