@@ -40,3 +40,5 @@ export interface LicenseEvent extends Timestamps {
   id: number; licenseId: number; actorId?: number; action: string; detail: string;
 }
 export interface OK { ok: boolean }
+
+export interface UserOption { id: number; login: string }
