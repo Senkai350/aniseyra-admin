@@ -1,8 +1,8 @@
 export interface Timestamps { createdAt: string; updatedAt: string }
 export interface User extends Timestamps {
-  id: number; login: string; roles: string[]; permissions: string[];
+  id: number; login: string; nickname: string; aboutMe: string; avatarURL: string; bannerURL: string; roles: string[]; permissions: string[];
 }
-export interface Role extends Timestamps { id: number; name: string; permissions: string[] }
+export interface Role extends Timestamps { id: number; name: string; color: string; permissions: string[] }
 export interface Permission extends Timestamps { name: string }
 export interface LoginResult { token: string; expiresAt: string; user: User }
 export interface Credentials { login: string; password: string }

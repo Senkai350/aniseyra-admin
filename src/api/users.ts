@@ -16,7 +16,7 @@ export const usersApi = {
 export const rolesApi = {
   list: () => json<Role[]>("/roles"),
   permissions: () => json<Permission[]>("/permissions"),
-  create: (name: string, permissions: string[]) => json<Role>("/roles", "POST", { name, permissions }),
-  update: (id: number, name: string, permissions: string[]) => json<Role>("/roles/" + id, "PUT", { name, permissions }),
+  create: (name: string, permissions: string[], color: string) => json<Role>("/roles", "POST", { name, permissions, color }),
+  update: (id: number, name: string, permissions: string[], color: string) => json<Role>("/roles/" + id, "PUT", { name, permissions, color }),
   remove: (id: number) => json<OK>("/roles/" + id, "DELETE"),
 };
