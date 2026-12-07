@@ -20,8 +20,23 @@ export interface Release extends Timestamps {
 }
 export interface ReleaseInput { version: string; patchNotes: string; description: string }
 export interface BuildInput { platform: Platform; architecture: Architecture; kind: Kind; fileName: string; signature: string }
-export interface License extends Timestamps {
-  id: number; userId: number; login: string; externalId: string; planId: string; enabled: boolean;
+export type LicenseStatus = "active" | "suspended" | "revoked" | "expired";
+export type LicenseAction = "suspend" | "reinstate" | "revoke";
+export interface PlanInput {
+  name: string; description: string; durationDays?: number; updatesDays?: number;
+  maxDevices?: number; features: string[]; enabled: boolean;
 }
-export type LicenseAction = "disable" | "enable" | "suspend" | "reinstate" | "revoke";
+export interface LicensePlan extends Timestamps, PlanInput { id: number }
+export interface LicenseTerms { expiresAt?: string; updatesUntil?: string; maxDevices?: number }
+export interface License extends Timestamps, LicenseTerms {
+  id: number; userId: number; login: string; planId: number; planName: string;
+  status: LicenseStatus; features: string[]; activeDevices: number;
+}
+export interface LicenseDevice extends Timestamps {
+  id: number; licenseId: number; label: string; platform: Platform; publicKey: string;
+  revokedAt?: string; lastSeenAt: string;
+}
+export interface LicenseEvent extends Timestamps {
+  id: number; licenseId: number; actorId?: number; action: string; detail: string;
+}
 export interface OK { ok: boolean }
