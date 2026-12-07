@@ -1,0 +1,3 @@
+# aniseyra-admin
+
+AniSeyra project.
