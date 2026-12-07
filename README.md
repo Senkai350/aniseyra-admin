@@ -1,9 +1,7 @@
 # AniSeyra Admin
 
 Административная панель AniSeyra. Vue 3, TypeScript, Vite, Pinia, Vue Router,
-Tailwind CSS 4, Reka UI и Lucide/Tabler — стек и тёмная палитра унаследованы из
-Senkai350/animex. Lockfile получен из дерева зависимостей этого проекта с
-удалением зависимостей, не используемых в админке.
+Tailwind CSS 4, OpenVue 1.2 (MIT) и Lucide. Тёмная палитра AniSeyra реализована через дизайн-токены Aura.
 
 ## Разделы
 
@@ -24,7 +22,7 @@ Senkai350/animex. Lockfile получен из дерева зависимост
 Запустить aniseyra-backend и PostgreSQL по инструкции в его README.
 Использовать Node.js 24.
 
-    npm ci
+    npm install
     npm run dev
 
 Открыть http://127.0.0.1:1421. Вход — логин и пароль администратора backend.
@@ -36,7 +34,7 @@ BACKEND_PROXY_URL в .env.local.
 ## Структура
 
 - src/api — типизированный API-клиент, сервисы по доменам
-- src/components/ui — общие элементы, диалоги Reka UI, пагинация
+- src/components/ui — общие адаптеры OpenVue, поиск пользователей и серверная пагинация
 - src/components/releases — формы и детали релиза
 - src/composables — асинхронные операции, загрузка страниц
 - src/layouts — навигация и оболочка
@@ -63,3 +61,7 @@ HTTP origin бэкенда (без /api и без завершающего сл�
 Вкладка «Тарифы» позволяет настроить условия, вкладка «Лицензии» — управлять
 конкретными лицензиями, устройствами и историей. Ключи лицензий не нужны. Публикация
 релиза необратимо фиксирует его файлы и метаданные.
+
+## OpenVue migration
+
+OpenVue 1.2.0 and @openvue/themes 1.2.0 are pinned in package.json. Run npm install once after updating from Reka UI to refresh package-lock.json. Until the refreshed lock is committed, CI and Docker resolve the new dependencies before npm ci. API calls, role checks and server pagination remain unchanged.

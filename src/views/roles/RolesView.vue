@@ -1,4 +1,10 @@
 <script setup lang="ts">
+import DataTable from "openvue/datatable";
+import Column from "openvue/column";
+import InputText from "openvue/inputtext";
+import Checkbox from "openvue/checkbox";
+import { useConfirmAction } from "@/composables/useConfirm";
+import IconButton from "openvue/button";
 import { onMounted, ref, shallowRef } from "vue";
 import { Plus, Pencil, Trash2, RefreshCw, Lock } from "@lucide/vue";
 import { useAuth } from "@/stores/auth";
@@ -31,8 +37,9 @@ function save(){void run(async()=>{
   else await rolesApi.create(name.value.trim(),selected.value);
   open.value=false;await load();
 });}
-function remove(role:Role){if(!window.confirm("Удалить роль "+role.name+"? Она будет снята со всех пользователей."))return;void run(async()=>{await rolesApi.remove(role.id);await load();});}
+async function remove(role:Role){if(!await confirmAction("Удалить роль "+role.name+"? Она будет снята со всех пользователей."))return;void run(async()=>{await rolesApi.remove(role.id);await load();});}
 onMounted(()=>void load());
+const confirmAction = useConfirmAction();
 </script>
 <template>
   <PageHeader title="Роли и права" description="Настройка RBAC: роли объединяют права доступа и назначаются аккаунтам.">
@@ -44,21 +51,23 @@ onMounted(()=>void load());
     <section class="panel">
       <header class="panel-heading"><h2>Роли</h2><span class="muted text-xs">Системные роли защищены</span></header>
       <DataState :loading="loading" :error="error" :empty="roles.length===0" @retry="load()">
-        <div class="table-wrap"><table><thead><tr><th>Роль</th><th>Права</th><th>Обновлена</th><th>Действия</th></tr></thead><tbody>
-          <tr v-for="role in roles" :key="role.id"><td><div class="actions table-title">{{ role.name }}<Lock v-if="builtin(role)" :size="14" class="muted" /></div></td>
-            <td><span v-for="permission in role.permissions" :key="permission" class="tag">{{ permission }}</span><span v-if="role.permissions.length===0" class="muted">Нет специальных прав</span></td>
-            <td class="muted">{{ date(role.updatedAt) }}</td>
-            <td><div v-if="auth.admin&&!builtin(role)" class="actions"><Button variant="ghost" :disabled="busy" @click="edit(role)"><Pencil :size="16" /> Изменить</Button><button class="icon-button" aria-label="Удалить роль" title="Удалить" :disabled="busy" @click="remove(role)"><Trash2 :size="17" /></button></div><span v-else class="muted">—</span></td>
-          </tr>
-        </tbody></table></div>
+        <div class="table-wrap"><DataTable :value="roles" data-key="id" size="small" row-hover class="admin-table">
+  <Column header="Роль"><template #body="{ data: role }"><div class="actions table-title">{{ role.name }}<Lock v-if="builtin(role)" :size="14" class="muted" /></div></template></Column>
+  <Column header="Права"><template #body="{ data: role }"><span v-for="permission in role.permissions" :key="permission" class="tag">{{ permission }}</span><span v-if="role.permissions.length===0" class="muted">Нет специальных прав</span></template></Column>
+  <Column header="Обновлена" body-class="muted"><template #body="{ data: role }">{{ date(role.updatedAt) }}</template></Column>
+  <Column header="Действия"><template #body="{ data: role }"><div v-if="auth.admin&&!builtin(role)" class="actions"><Button variant="ghost" :disabled="busy" @click="edit(role)"><Pencil :size="16" /> Изменить</Button><IconButton  aria-label="Удалить роль" title="Удалить" :disabled="busy" @click="remove(role)" type="button" severity="secondary" variant="text" size="small"><Trash2 :size="17" /></IconButton></div><span v-else class="muted">—</span></template></Column>
+</DataTable></div>
       </DataState>
     </section>
-    <section class="panel"><header class="panel-heading"><h2>Справочник прав</h2></header><div class="table-wrap"><table><thead><tr><th>Код</th><th>Назначение</th></tr></thead><tbody><tr v-for="permission in permissions" :key="permission.name"><td class="table-title">{{ permission.name }}</td><td class="muted">{{ descriptions[permission.name]||permission.name }}</td></tr></tbody></table></div></section>
+    <section class="panel"><header class="panel-heading"><h2>Справочник прав</h2></header><div class="table-wrap"><DataTable :value="permissions" data-key="name" size="small" row-hover class="admin-table">
+  <Column header="Код" body-class="table-title"><template #body="{ data: permission }">{{ permission.name }}</template></Column>
+  <Column header="Назначение" body-class="muted"><template #body="{ data: permission }">{{ descriptions[permission.name]||permission.name }}</template></Column>
+</DataTable></div></section>
   </div>
   <Modal v-model:open="open" :title="editing?'Редактировать роль':'Создать роль'" description="Выберите доступные права. Управление ролями зарезервировано для администраторов." :busy="busy">
     <form class="form" @submit.prevent="save">
-      <label class="field"><span>Название роли</span><input v-model="name" required maxlength="64" pattern="[a-z][a-z0-9_.\-]*" placeholder="release_manager" :disabled="busy" /></label>
-      <div class="field"><span>Права</span><label v-for="permission in permissions.filter(p=>p.name!=='roles.write')" :key="permission.name" class="flex items-start gap-2"><input v-model="selected" type="checkbox" :value="permission.name" :disabled="busy" /><div>{{ permission.name }}<small class="block">{{ descriptions[permission.name]||permission.name }}</small></div></label></div>
+      <label class="field"><span>Название роли</span><InputText v-model="name" required maxlength="64" pattern="[a-z][a-z0-9_.\-]*" placeholder="release_manager" :disabled="busy"  /></label>
+      <div class="field"><span>Права</span><label v-for="permission in permissions.filter(p=>p.name!=='roles.write')" :key="permission.name" class="flex items-start gap-2"><Checkbox v-model="selected" :value="permission.name" :disabled="busy"  /><div>{{ permission.name }}<small class="block">{{ descriptions[permission.name]||permission.name }}</small></div></label></div>
       <p v-if="taskError" class="notice error" role="alert">{{ taskError }}</p>
       <div class="modal-actions"><Button :disabled="busy" @click="open=false">Отмена</Button><Button type="submit" variant="primary" :busy="busy">Сохранить</Button></div>
     </form>

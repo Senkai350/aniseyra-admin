@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import IconButton from "openvue/button";
 import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { House, Package, Users, Shield, KeyRound, Power, Menu } from "@lucide/vue";
@@ -29,11 +30,11 @@ async function logout() { try { await auth.logout(); } catch { /* local session 
       </nav>
       <div class="sidebar-footer">
         <div class="identity"><span class="avatar">{{ auth.user?.login.slice(0,2).toUpperCase() }}</span><div><strong>{{ auth.user?.login }}</strong><small>{{ auth.user?.roles.join(", ") }}</small></div></div>
-        <button class="icon-button" aria-label="Выйти" title="Выйти" @click="logout"><Power :size="18" /></button>
+        <IconButton  aria-label="Выйти" title="Выйти" @click="logout" type="button" severity="secondary" variant="text" size="small"><Power :size="18" /></IconButton>
       </div>
     </aside>
     <div class="workspace">
-      <header class="topbar"><button class="icon-button mobile-menu" aria-label="Открыть меню" @click="mobile=true"><Menu :size="22" /></button><span class="muted">AniSeyra</span><span class="muted">/</span><strong>{{ route.meta.title }}</strong><span class="topbar-spacer"></span><span class="topbar-user"><Shield :size="15" /> {{ auth.admin ? "Администратор" : "Оператор" }}</span></header>
+      <header class="topbar"><IconButton class="mobile-menu" aria-label="Открыть меню" @click="mobile=true" type="button" severity="secondary" variant="text" size="small"><Menu :size="22" /></IconButton><span class="muted">AniSeyra</span><span class="muted">/</span><strong>{{ route.meta.title }}</strong><span class="topbar-spacer"></span><span class="topbar-user"><Shield :size="15" /> {{ auth.admin ? "Администратор" : "Оператор" }}</span></header>
       <main class="main"><slot /></main>
     </div>
   </div>

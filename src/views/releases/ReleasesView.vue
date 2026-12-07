@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import DataTable from "openvue/datatable";
+import Column from "openvue/column";
+import InputText from "openvue/inputtext";
+import Select from "openvue/select";
 import { computed, onMounted, ref, shallowRef } from "vue";
 import { Plus, RefreshCw, ChevronRight } from "@lucide/vue";
 import { releasesApi } from "@/api/releases";
@@ -34,17 +38,16 @@ onMounted(()=>void load());
   </PageHeader>
   <p v-if="taskError" class="notice error mb-4" role="alert">{{ taskError }}</p>
   <section class="panel">
-    <header class="panel-heading"><div class="actions"><input v-model="search" aria-label="Поиск на странице" placeholder="Версия, описание, автор" style="width:240px" /><select v-model="status" aria-label="Статус" style="width:150px"><option value="all">Все статусы</option><option value="draft">Черновики</option><option value="published">Опубликованные</option></select></div><span class="muted text-xs">Поиск на текущей странице</span></header>
+    <header class="panel-heading"><div class="actions"><InputText v-model="search" aria-label="Поиск на странице" placeholder="Версия, описание, автор" style="width:240px"  /><Select v-model="status" :options="[{label:'Все статусы',value:'all'},{label:'Черновики',value:'draft'},{label:'Опубликованные',value:'published'}]" option-label="label" option-value="value" aria-label="Статус" style="width:190px" /></div><span class="muted text-xs">Поиск на текущей странице</span></header>
     <DataState :loading="loading" :error="error" :empty="filtered.length===0" empty-text="Релизы не найдены" @retry="load()">
-      <div class="table-wrap"><table><thead><tr><th>Версия</th><th>Статус</th><th>Сборки</th><th>Автор</th><th>Обновлён</th><th></th></tr></thead><tbody>
-        <tr v-for="release in filtered" :key="release.id">
-          <td><div class="table-title">{{ release.version }}</div><div class="cell-sub">{{ release.description || "Без описания" }}</div></td>
-          <td><span class="status" :class="{good:release.status==='published'}">{{ release.status==='published'?'Опубликован':'Черновик' }}</span></td>
-          <td><span v-for="p in [...new Set(release.builds.map(b=>b.platform))]" :key="p" class="tag">{{ p }}</span><span v-if="!release.builds.length" class="muted">—</span></td>
-          <td>{{ release.author }}</td><td class="muted">{{ date(release.updatedAt) }}</td>
-          <td><Button variant="ghost" :disabled="busy" @click="show(release.id)">Открыть <ChevronRight :size="16" /></Button></td>
-        </tr>
-      </tbody></table></div>
+      <div class="table-wrap"><DataTable :value="filtered" data-key="id" size="small" row-hover class="admin-table">
+  <Column header="Версия"><template #body="{ data: release }"><div class="table-title">{{ release.version }}</div><div class="cell-sub">{{ release.description || "Без описания" }}</div></template></Column>
+  <Column header="Статус"><template #body="{ data: release }"><span class="status" :class="{good:release.status==='published'}">{{ release.status==='published'?'Опубликован':'Черновик' }}</span></template></Column>
+  <Column header="Сборки"><template #body="{ data: release }"><span v-for="p in [...new Set<string>(release.builds.map((b: { platform: string })=>b.platform))]" :key="p" class="tag">{{ p }}</span><span v-if="!release.builds.length" class="muted">—</span></template></Column>
+  <Column header="Автор"><template #body="{ data: release }">{{ release.author }}</template></Column>
+  <Column header="Обновлён" body-class="muted"><template #body="{ data: release }">{{ date(release.updatedAt) }}</template></Column>
+  <Column header="" style="width:1%;white-space:nowrap"><template #body="{ data: release }"><Button variant="ghost" :disabled="busy" @click="show(release.id)">Открыть <ChevronRight :size="16" /></Button></template></Column>
+</DataTable></div>
     </DataState>
     <Pagination :offset="offset" :limit="limit" :count="items.length" :loading="loading" @change="load" />
   </section>

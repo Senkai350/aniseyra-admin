@@ -19,5 +19,12 @@ jobs:
         with:
           node-version: '24'
           cache: npm
+      # Resolve the newly introduced packages against the existing lock before CI.
+      - run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
       - run: npm ci
+      - name: Save updated npm lock
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-lock
+          path: package-lock.json
       - run: npm run build

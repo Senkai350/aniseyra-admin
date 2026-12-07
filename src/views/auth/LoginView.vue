@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import InputText from "openvue/inputtext";
 import { reactive } from "vue";
 import { useRouter } from "vue-router";
 import { useAuth } from "@/stores/auth";
@@ -24,8 +25,8 @@ function submit() {
       <h1>Вход в систему</h1>
       <p class="muted">Управление приложением, аккаунтами и лицензиями.</p>
       <form class="form" @submit.prevent="submit">
-        <label class="field"><span>Логин</span><input v-model="form.login" name="username" autocomplete="username" required minlength="3" maxlength="64" :disabled="busy" /></label>
-        <label class="field"><span>Пароль</span><input v-model="form.password" type="password" name="password" autocomplete="current-password" required :disabled="busy" /></label>
+        <label class="field"><span>Логин</span><InputText v-model="form.login" name="username" autocomplete="username" required minlength="3" maxlength="64" :disabled="busy"  /></label>
+        <label class="field"><span>Пароль</span><InputText v-model="form.password" type="password" name="password" autocomplete="current-password" required :disabled="busy"  /></label>
         <p v-if="error" class="notice error" role="alert">{{ error }}</p>
         <Button type="submit" variant="primary" :busy="busy">Войти</Button>
       </form>

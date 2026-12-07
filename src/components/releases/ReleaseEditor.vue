@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import InputText from "openvue/inputtext";
+import Textarea from "openvue/textarea";
 import { reactive, watch } from "vue";
 import Modal from "@/components/ui/Modal.vue";
 import Button from "@/components/ui/Button.vue";
@@ -29,9 +31,9 @@ function save() {
 <template>
   <Modal v-model:open="open" :title="release?'Редактировать черновик':'Новый релиз'" description="Сначала сохраните метаданные, затем добавьте файлы сборок." :busy="busy">
     <form class="form" @submit.prevent="save">
-      <label class="field"><span>Версия</span><input v-model="form.version" placeholder="1.2.3" required maxlength="64" :disabled="busy" /><small>Формат SemVer, например 1.2.3 или 1.2.3-beta.1.</small></label>
-      <label class="field"><span>Описание</span><textarea v-model="form.description" maxlength="10000" :disabled="busy" placeholder="Краткое описание версии"></textarea></label>
-      <label class="field"><span>Патчноуты</span><textarea v-model="form.patchNotes" rows="8" maxlength="50000" :disabled="busy" placeholder="Что нового, исправления и изменения"></textarea></label>
+      <label class="field"><span>Версия</span><InputText v-model="form.version" placeholder="1.2.3" required maxlength="64" :disabled="busy"  /><small>Формат SemVer, например 1.2.3 или 1.2.3-beta.1.</small></label>
+      <label class="field"><span>Описание</span><Textarea v-model="form.description" maxlength="10000" :disabled="busy" placeholder="Краткое описание версии" /></label>
+      <label class="field"><span>Патчноуты</span><Textarea v-model="form.patchNotes" rows="8" maxlength="50000" :disabled="busy" placeholder="Что нового, исправления и изменения" /></label>
       <p v-if="error" class="notice error" role="alert">{{ error }}</p>
       <div class="modal-actions"><Button :disabled="busy" @click="open=false">Отмена</Button><Button type="submit" variant="primary" :busy="busy">Сохранить</Button></div>
     </form>

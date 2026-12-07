@@ -1,18 +1,12 @@
 <script setup lang="ts">
-import { DialogRoot, DialogPortal, DialogOverlay, DialogContent, DialogTitle, DialogDescription } from "reka-ui";
-import { X } from "@lucide/vue";
+import Dialog from "openvue/dialog";
 defineProps<{ title: string; description: string; busy?: boolean; wide?: boolean }>();
 const open = defineModel<boolean>("open", { required: true });
-function change(value: boolean) { if (!value && !open.value) return; open.value = value; }
+function change(value: boolean) { open.value = value; }
 </script>
 <template>
-  <DialogRoot :open="open" @update:open="change">
-    <DialogPortal>
-      <DialogOverlay class="modal-overlay" />
-      <DialogContent class="modal-content" :class="{ wide }" @escape-key-down="busy && $event.preventDefault()" @pointer-down-outside="busy && $event.preventDefault()">
-        <header class="modal-heading"><div><DialogTitle as="h2">{{ title }}</DialogTitle><DialogDescription class="muted">{{ description }}</DialogDescription></div><button :disabled="busy" class="icon-button" aria-label="Закрыть" @click="open=false"><X :size="20" /></button></header>
-        <slot />
-      </DialogContent>
-    </DialogPortal>
-  </DialogRoot>
+  <Dialog :visible="open" @update:visible="change" :header="title" modal block-scroll :draggable="false" :closable="!busy" :close-on-escape="!busy" :dismissable-mask="false" :style="{width:wide?'min(94vw,920px)':'min(94vw,560px)'}" :pt="{content:{class:'admin-dialog-content'}}">
+    <p class="muted text-sm mb-5">{{ description }}</p>
+    <slot />
+  </Dialog>
 </template>

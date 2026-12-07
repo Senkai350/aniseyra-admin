@@ -1,7 +1,13 @@
 <script setup lang="ts">
-import { ChevronLeft, ChevronRight } from "@lucide/vue";
-import Button from "./Button.vue";
-defineProps<{ offset: number; limit: number; count: number; loading?: boolean }>();
-defineEmits<{ change: [number] }>();
+import Paginator from "openvue/paginator";
+const props = defineProps<{ offset: number; limit: number; count: number; loading?: boolean }>();
+const emit = defineEmits<{ change: [number] }>();
+function change(event: {first:number}) { if(!props.loading && event.first!==props.offset)emit("change",event.first); }
 </script>
-<template><footer class="pagination"><span class="muted">Записи {{ count ? offset+1 : 0 }}–{{ offset+count }}</span><div class="actions"><Button :disabled="offset===0 || loading" @click="$emit('change', Math.max(0, offset-limit))"><ChevronLeft :size="16" /> Назад</Button><Button :disabled="count<limit || loading" @click="$emit('change', offset+limit)">Далее <ChevronRight :size="16" /></Button></div></footer></template>
+<template>
+  <footer class="pagination" :aria-busy="loading">
+    <span class="muted">Записи {{ count ? offset+1 : 0 }}–{{ offset+count }}</span>
+    <!-- API provides offset/limit, not total count. Only expose previous/next. -->
+    <Paginator :first="offset" :rows="limit" :total-records="offset+count+(count===limit?1:0)" template="PrevPageLink NextPageLink" @page="change" />
+  </footer>
+</template>

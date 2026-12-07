@@ -1,4 +1,11 @@
 <script setup lang="ts">
+import DataTable from "openvue/datatable";
+import Column from "openvue/column";
+import InputText from "openvue/inputtext";
+import Select from "openvue/select";
+import FileUpload from "openvue/fileupload";
+import { useConfirmAction } from "@/composables/useConfirm";
+import IconButton from "openvue/button";
 import { computed, reactive, ref, shallowRef, watch } from "vue";
 import { Download, Pencil, Plus, Trash2, Upload, Check } from "@lucide/vue";
 import Modal from "@/components/ui/Modal.vue";
@@ -15,7 +22,7 @@ const emit = defineEmits<{ changed:[Release]; edit:[Release]; removed:[] }>();
 const { busy, error, run } = useTask();
 const uploadOpen = ref(false);
 const file = shallowRef<File|null>(null);
-const fileInput = ref<HTMLInputElement|null>(null);
+const filePickerKey = ref(0);
 const platforms: Platform[] = ["windows","android","linux","macos"];
 const kinds: Record<Platform,Kind[]> = { windows:["exe","msi","zip"], android:["apk","aab"], linux:["appimage","deb","tar.gz","zip"], macos:["dmg","zip","tar.gz"] };
 const form = reactive<BuildInput>({ platform:"android", architecture:"arm64", kind:"apk", fileName:"", signature:"" });
@@ -24,10 +31,10 @@ watch(() => form.platform, () => { form.kind = availableKinds.value[0]!; form.ar
 watch(open, value => { if(value){error.value="";uploadOpen.value=false;resetFile();} });
 function resetFile() {
   file.value=null; form.fileName=""; form.signature="";
-  if(fileInput.value) fileInput.value.value="";
+  filePickerKey.value++;
 }
-function choose(event: Event) {
-  file.value=(event.target as HTMLInputElement).files?.[0] || null;
+function choose(event: {files: File[] | File}) {
+  file.value=(Array.isArray(event.files)?event.files[0]:event.files) || null;
   form.fileName=file.value?.name.replace(/[^A-Za-z0-9._-]/g,"_") || "";
 }
 function upload() {
@@ -39,23 +46,24 @@ function upload() {
     resetFile();uploadOpen.value=false;emit("changed",await releasesApi.get(release.id));
   });
 }
-function removeBuild(build: Build) {
+async function removeBuild(build: Build) {
   const release=props.release;
-  if(!release || !window.confirm("Удалить сборку "+build.fileName+"?"))return;
+  if(!release || !await confirmAction("Удалить сборку "+build.fileName+"?"))return;
   void run(async()=>{await releasesApi.removeBuild(build.id);emit("changed",await releasesApi.get(release.id));});
 }
-function publish() {
+async function publish() {
   const release=props.release;
-  if(!release||!window.confirm("Опубликовать версию "+release.version+"? После этого файлы и метаданные станут неизменяемыми."))return;
+  if(!release||!await confirmAction("Опубликовать версию "+release.version+"? После этого файлы и метаданные станут неизменяемыми."))return;
   void run(async()=>{emit("changed",await releasesApi.publish(release.id));uploadOpen.value=false;});
 }
-function remove() {
+async function remove() {
   const release=props.release;
-  if(!release||!window.confirm("Удалить черновик "+release.version+"?"))return;
+  if(!release||!await confirmAction("Удалить черновик "+release.version+"?"))return;
   void run(async()=>{await releasesApi.remove(release.id);open.value=false;emit("removed");});
 }
 function fetchBuild(build:Build) { void run(async()=>{await download(build.downloadUrl,build.fileName);}); }
 function edit() { if(props.release){open.value=false;emit("edit",props.release);} }
+const confirmAction = useConfirmAction();
 </script>
 <template>
   <Modal v-model:open="open" :title="release ? 'Релиз '+release.version : 'Релиз'" description="Метаданные и файлы для поддерживаемых платформ." :busy="busy" wide>
@@ -77,26 +85,24 @@ function edit() { if(props.release){open.value=false;emit("edit",props.release);
         <div v-if="uploadOpen && release.status==='draft'" class="panel-content border-b border-[var(--line)]">
           <form class="form" @submit.prevent="upload">
             <div class="field-row three">
-              <label class="field"><span>Платформа</span><select v-model="form.platform" :disabled="busy"><option v-for="p in platforms" :key="p">{{ p }}</option></select></label>
-              <label class="field"><span>Архитектура</span><select v-model="form.architecture" :disabled="busy"><option>x64</option><option>arm64</option><option>x86</option><option>arm</option></select></label>
-              <label class="field"><span>Формат</span><select v-model="form.kind" :disabled="busy"><option v-for="kind in availableKinds" :key="kind">{{ kind }}</option></select></label>
+              <label class="field"><span>Платформа</span><Select v-model="form.platform" :options="platforms" :disabled="busy" fluid /></label>
+              <label class="field"><span>Архитектура</span><Select v-model="form.architecture" :options="['x64','arm64','x86','arm']" :disabled="busy" fluid /></label>
+              <label class="field"><span>Формат</span><Select v-model="form.kind" :options="availableKinds" :disabled="busy" fluid /></label>
             </div>
-            <label class="field"><span>Файл сборки</span><input ref="fileInput" type="file" required :disabled="busy" :accept="'.'+form.kind" @change="choose" /><small>До 256 МиБ. Загружайте уже подписанные сборки.</small></label>
-            <label class="field"><span>Имя файла</span><input v-model="form.fileName" required pattern="[A-Za-z0-9._-]+" maxlength="255" :disabled="busy" /></label>
-            <label class="field"><span>Подпись Tauri Updater (если есть)</span><input v-model="form.signature" maxlength="8192" :disabled="busy" placeholder="Содержимое .sig" /></label>
-            <div class="modal-actions"><Button :disabled="busy" @click="uploadOpen=false;resetFile()">Отмена</Button><Button variant="primary" type="submit" :busy="busy"><Upload :size="16" /> Загрузить</Button></div>
+            <label class="field"><span>Файл сборки</span><div class="flex items-center flex-wrap gap-2"><FileUpload :key="filePickerKey" mode="basic" custom-upload :auto="false" :max-file-size="268435456" :disabled="busy" :accept="'.'+form.kind" choose-label="Выбрать файл" :choose-button-props="{type:'button',severity:'secondary'}" @select="choose" /><Button v-if="file" variant="ghost" :disabled="busy" @click="resetFile">Очистить</Button></div><small>До 256 МиБ. Загружайте уже подписанные сборки.</small></label>
+            <label class="field"><span>Имя файла</span><InputText v-model="form.fileName" required pattern="[A-Za-z0-9._-]+" maxlength="255" :disabled="busy"  /></label>
+            <label class="field"><span>Подпись Tauri Updater (если есть)</span><InputText v-model="form.signature" maxlength="8192" :disabled="busy" placeholder="Содержимое .sig"  /></label>
+            <div class="modal-actions"><Button :disabled="busy" @click="uploadOpen=false;resetFile()">Отмена</Button><Button variant="primary" type="submit" :busy="busy" :disabled="!file"><Upload :size="16" /> Загрузить</Button></div>
           </form>
         </div>
         <div v-if="!release.builds.length" class="state">Добавьте хотя бы одну сборку перед публикацией.</div>
         <div v-else class="table-wrap">
-          <table><thead><tr><th>Файл</th><th>Платформа</th><th>Размер</th><th>Действия</th></tr></thead><tbody>
-            <tr v-for="build in release.builds" :key="build.id">
-              <td><div class="table-title">{{ build.fileName }}</div><div class="hash" :title="build.sha256">{{ build.sha256.slice(0,20) }}…</div></td>
-              <td>{{ build.platform }} <span class="tag">{{ build.architecture }}</span></td>
-              <td>{{ bytes(build.size) }}</td>
-              <td><div class="actions"><button class="icon-button" :disabled="busy" title="Скачать" aria-label="Скачать" @click="fetchBuild(build)"><Download :size="17" /></button><button v-if="release.status==='draft'" class="icon-button" :disabled="busy" title="Удалить сборку" aria-label="Удалить сборку" @click="removeBuild(build)"><Trash2 :size="17" /></button></div></td>
-            </tr>
-          </tbody></table>
+          <DataTable :value="release.builds" data-key="id" size="small" row-hover class="admin-table">
+  <Column header="Файл"><template #body="{ data: build }"><div class="table-title">{{ build.fileName }}</div><div class="hash" :title="build.sha256">{{ build.sha256.slice(0,20) }}…</div></template></Column>
+  <Column header="Платформа"><template #body="{ data: build }">{{ build.platform }} <span class="tag">{{ build.architecture }}</span></template></Column>
+  <Column header="Размер"><template #body="{ data: build }">{{ bytes(build.size) }}</template></Column>
+  <Column header="Действия"><template #body="{ data: build }"><div class="actions"><IconButton  :disabled="busy" title="Скачать" aria-label="Скачать" @click="fetchBuild(build)" type="button" severity="secondary" variant="text" size="small"><Download :size="17" /></IconButton><IconButton v-if="release?.status==='draft'"  :disabled="busy" title="Удалить сборку" aria-label="Удалить сборку" @click="removeBuild(build)" type="button" severity="secondary" variant="text" size="small"><Trash2 :size="17" /></IconButton></div></template></Column>
+</DataTable>
         </div>
       </section>
       <p v-if="error" class="notice error" role="alert">{{ error }}</p>

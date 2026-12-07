@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import DataTable from "openvue/datatable";
+import Column from "openvue/column";
+import NumberField from "@/components/ui/NumberField.vue";
+import DateTimeField from "@/components/ui/DateTimeField.vue";
+import { useConfirmAction } from "@/composables/useConfirm";
 import { ref, shallowRef, watch, reactive } from "vue";
 import { licensesApi } from "@/api/licenses";
 import { useTask } from "@/composables/useTask";
@@ -23,9 +28,9 @@ async function refresh(){
   if(props.license?.id===id){devices.value=d;events.value=e;}
 }
 watch(open,value=>{if(value){editTerms.value=false;error.value="";devices.value=[];events.value=[];eventOffset.value=0;void run(refresh);}});
-function action(action:LicenseAction){
+async function action(action:LicenseAction){
   const l=props.license;if(!l)return;
-  if(action==="revoke"&&!window.confirm("Безвозвратно отозвать лицензию #"+l.id+"?"))return;
+  if(action==="revoke"&&!await confirmAction("Безвозвратно отозвать лицензию #"+l.id+"?"))return;
   void run(async()=>{emit("changed",await licensesApi.action(l.id,action));await refresh();});
 }
 function startTerms(){const l=props.license;if(!l)return;Object.assign(form,{expires:localDate(l.expiresAt),updates:localDate(l.updatesUntil),devices:l.maxDevices?.toString()||""});editTerms.value=true;}
@@ -34,10 +39,11 @@ function saveTerms(){const l=props.license;if(!l)return;void run(async()=>{
   if(maxDevices!==undefined&&(!Number.isSafeInteger(maxDevices)||maxDevices<1||maxDevices>100))throw new Error("Лимит устройств: от 1 до 100.");
   emit("changed",await licensesApi.terms(l.id,{expiresAt:iso(form.expires),updatesUntil:iso(form.updates),maxDevices}));editTerms.value=false;await refresh();
 });}
-function revokeDevice(device:LicenseDevice){const l=props.license;if(!l||!window.confirm("Отозвать устройство "+device.label+"?"))return;
+async function revokeDevice(device:LicenseDevice){const l=props.license;if(!l||!await confirmAction("Отозвать устройство "+device.label+"?"))return;
   void run(async()=>{await licensesApi.revokeDevice(l.id,device.id);emit("refresh");await refresh();});}
 function pageEvents(offset:number){eventOffset.value=offset;void run(refresh);}
 const actionLabels:Record<string,string>={issued:"Выдана лицензия",suspend:"Приостановлена",reinstate:"Восстановлена",revoke:"Отозвана",terms_updated:"Изменены условия",device_activated:"Активировано устройство",device_revoked:"Отозвано устройство",account_deleted:"Удалён аккаунт"};
+const confirmAction = useConfirmAction();
 </script>
 <template>
   <Modal v-model:open="open" :title="'Лицензия #'+(license?.id||'')" :description="'Владелец: '+(license?.login||'')" :busy="busy" wide>
@@ -46,13 +52,23 @@ const actionLabels:Record<string,string>={issued:"Выдана лицензия"
       <div class="actions" v-if="license.status!=='revoked'"><Button :disabled="busy" @click="startTerms">Изменить условия</Button><Button v-if="license.status==='active'" :disabled="busy" @click="action('suspend')">Приостановить</Button><Button v-if="license.status==='suspended'" :disabled="busy" @click="action('reinstate')">Восстановить</Button><Button variant="danger" :disabled="busy" @click="action('revoke')">Отозвать лицензию</Button></div>
       <form v-if="editTerms" class="form panel panel-content" @submit.prevent="saveTerms">
         <p class="muted">Пустые поля снимают соответствующее ограничение. Изменение условий отзывает текущие онлайн-токены устройств.</p>
-        <div class="field-row"><label class="field"><span>Срок действия (местное время)</span><input v-model="form.expires" type="datetime-local" :disabled="busy" /></label><label class="field"><span>Обновления до</span><input v-model="form.updates" type="datetime-local" :disabled="busy" /></label></div>
-        <label class="field"><span>Лимит устройств</span><input v-model="form.devices" type="number" min="1" max="100" placeholder="Без ограничений" :disabled="busy" /></label>
+        <div class="field-row"><label class="field"><span>Срок действия (местное время)</span><DateTimeField v-model="form.expires" :disabled="busy" /></label><label class="field"><span>Обновления до</span><DateTimeField v-model="form.updates" :disabled="busy" /></label></div>
+        <label class="field"><span>Лимит устройств</span><NumberField v-model="form.devices" :min="1" :max="100" placeholder="Без ограничений" :disabled="busy"  /></label>
         <div class="modal-actions"><Button :disabled="busy" @click="editTerms=false">Отмена</Button><Button type="submit" variant="primary" :busy="busy">Сохранить</Button></div>
       </form>
       <p v-if="error" class="notice error" role="alert">{{ error }}</p>
-      <section class="panel"><header class="panel-heading"><h3>Устройства</h3></header><div v-if="!devices.length" class="state">{{ busy?'Загрузка…':'Нет устройств' }}</div><div v-else class="table-wrap"><table><thead><tr><th>Устройство</th><th>Платформа</th><th>Последняя активация</th><th>Статус</th><th></th></tr></thead><tbody><tr v-for="d in devices" :key="d.id"><td><div class="table-title">{{ d.label }}</div><div class="hash">{{ d.publicKey.slice(0,16) }}…</div></td><td>{{ d.platform }}</td><td>{{ date(d.lastSeenAt) }}</td><td><span class="status" :class="{good:!d.revokedAt,bad:!!d.revokedAt}">{{ d.revokedAt?'Отозвано':'Активировано' }}</span></td><td><Button v-if="!d.revokedAt" variant="danger" :disabled="busy" @click="revokeDevice(d)">Отозвать</Button></td></tr></tbody></table></div></section>
-      <section class="panel"><header class="panel-heading"><h3>История действий</h3></header><div v-if="!events.length" class="state">Нет событий</div><div v-else class="table-wrap"><table><thead><tr><th>Время</th><th>Действие</th><th>Автор (ID)</th></tr></thead><tbody><tr v-for="e in events" :key="e.id"><td>{{ date(e.createdAt) }}</td><td>{{ actionLabels[e.action]||e.action }}</td><td>{{ e.actorId??'Система' }}</td></tr></tbody></table></div><footer class="pagination"><Button :disabled="busy||eventOffset===0" @click="pageEvents(Math.max(0,eventOffset-50))">Назад</Button><Button :disabled="busy||events.length<50" @click="pageEvents(eventOffset+50)">Далее</Button></footer></section>
+      <section class="panel"><header class="panel-heading"><h3>Устройства</h3></header><div v-if="!devices.length" class="state">{{ busy?'Загрузка…':'Нет устройств' }}</div><div v-else class="table-wrap"><DataTable :value="devices" data-key="id" size="small" row-hover class="admin-table">
+  <Column header="Устройство"><template #body="{ data: d }"><div class="table-title">{{ d.label }}</div><div class="hash">{{ d.publicKey.slice(0,16) }}…</div></template></Column>
+  <Column header="Платформа"><template #body="{ data: d }">{{ d.platform }}</template></Column>
+  <Column header="Последняя активация"><template #body="{ data: d }">{{ date(d.lastSeenAt) }}</template></Column>
+  <Column header="Статус"><template #body="{ data: d }"><span class="status" :class="{good:!d.revokedAt,bad:!!d.revokedAt}">{{ d.revokedAt?'Отозвано':'Активировано' }}</span></template></Column>
+  <Column header="" style="width:1%;white-space:nowrap"><template #body="{ data: d }"><Button v-if="!d.revokedAt" variant="danger" :disabled="busy" @click="revokeDevice(d)">Отозвать</Button></template></Column>
+</DataTable></div></section>
+      <section class="panel"><header class="panel-heading"><h3>История действий</h3></header><div v-if="!events.length" class="state">Нет событий</div><div v-else class="table-wrap"><DataTable :value="events" data-key="id" size="small" row-hover class="admin-table">
+  <Column header="Время"><template #body="{ data: e }">{{ date(e.createdAt) }}</template></Column>
+  <Column header="Действие"><template #body="{ data: e }">{{ actionLabels[e.action]||e.action }}</template></Column>
+  <Column header="Автор (ID)"><template #body="{ data: e }">{{ e.actorId??'Система' }}</template></Column>
+</DataTable></div><footer class="pagination"><Button :disabled="busy||eventOffset===0" @click="pageEvents(Math.max(0,eventOffset-50))">Назад</Button><Button :disabled="busy||events.length<50" @click="pageEvents(eventOffset+50)">Далее</Button></footer></section>
     </div>
   </Modal>
 </template>

@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import DataTable from "openvue/datatable";
+import Column from "openvue/column";
+import Select from "openvue/select";
 import { computed, onMounted, ref, shallowRef, watch } from "vue";
 import { useRoute } from "vue-router";
 import { Plus, RefreshCw, KeyRound } from "@lucide/vue";
@@ -74,9 +77,14 @@ onMounted(()=>void loadRouteFilter(route.query.userId));
     <section class="panel">
       <header class="panel-heading"><div class="actions" style="align-items:flex-start"><UserSelect :model-value="filterUser" placeholder="Все пользователи" aria-label="Фильтр по пользователю" style="width:min(300px,70vw)" @update:model-value="applyFilter" /><Button v-if="filter" @click="applyFilter(null)">Сбросить</Button><span v-if="filter&&!filterUser" class="muted text-xs">Аккаунт #{{ filter }}</span></div><span class="muted text-xs">Лицензии принадлежат аккаунтам</span></header>
       <DataState :loading="loading" :error="error" :empty="items.length===0" empty-text="Лицензии не найдены" @retry="load()">
-        <div class="table-wrap"><table><thead><tr><th>Владелец</th><th>Тариф</th><th>Срок действия</th><th>Устройства</th><th>Статус</th><th></th></tr></thead><tbody>
-          <tr v-for="license in items" :key="license.id"><td><div class="table-title">{{ license.login }}</div><div class="cell-sub">Аккаунт #{{ license.userId }} · лицензия #{{ license.id }}</div></td><td>{{ license.planName }}</td><td>{{ license.expiresAt?date(license.expiresAt):'Бессрочно' }}</td><td>{{ license.activeDevices }} / {{ license.maxDevices??'∞' }}</td><td><span class="status" :class="{good:license.status==='active',bad:license.status==='revoked'||license.status==='expired'}">{{ statuses[license.status] }}</span></td><td><Button variant="ghost" @click="selected=license;detailsOpen=true"><KeyRound :size="16" /> Управлять</Button></td></tr>
-        </tbody></table></div>
+        <div class="table-wrap"><DataTable :value="items" data-key="id" size="small" row-hover class="admin-table">
+  <Column header="Владелец"><template #body="{ data: license }"><div class="table-title">{{ license.login }}</div><div class="cell-sub">Аккаунт #{{ license.userId }} · лицензия #{{ license.id }}</div></template></Column>
+  <Column header="Тариф"><template #body="{ data: license }">{{ license.planName }}</template></Column>
+  <Column header="Срок действия"><template #body="{ data: license }">{{ license.expiresAt?date(license.expiresAt):'Бессрочно' }}</template></Column>
+  <Column header="Устройства"><template #body="{ data: license }">{{ license.activeDevices }} / {{ license.maxDevices??'∞' }}</template></Column>
+  <Column header="Статус"><template #body="{ data: license }"><span class="status" :class="{good:license.status==='active',bad:license.status==='revoked'||license.status==='expired'}">{{ statuses[license.status as License['status']] }}</span></template></Column>
+  <Column header="" style="width:1%;white-space:nowrap"><template #body="{ data: license }"><Button variant="ghost" @click="selected=license;detailsOpen=true"><KeyRound :size="16" /> Управлять</Button></template></Column>
+</DataTable></div>
       </DataState>
       <Pagination :offset="offset" :limit="limit" :count="items.length" :loading="loading" @change="load" />
     </section>
@@ -84,7 +92,7 @@ onMounted(()=>void loadRouteFilter(route.query.userId));
   <Modal v-model:open="issueOpen" title="Выдать лицензию" description="Лицензия будет навсегда закреплена за указанным аккаунтом." :busy="busy">
     <form class="form" @submit.prevent="issue">
       <div class="field"><span>Пользователь</span><UserSelect v-if="issueOpen" v-model="owner" aria-label="Владелец лицензии" placeholder="Выберите пользователя" :disabled="busy" /></div>
-      <label class="field"><span>Тариф</span><select v-model="planId" required :disabled="busy"><option :value="null" disabled>Выберите тариф</option><option v-for="p in availablePlans" :key="p.id" :value="p.id">{{ p.name }} · {{ p.durationDays?p.durationDays+' дн.':'бессрочно' }}</option></select></label>
+      <label class="field"><span>Тариф</span><Select v-model="planId" :options="availablePlans" :option-label="(p: LicensePlan)=>p.name+' · '+(p.durationDays?p.durationDays+' дн.':'бессрочно')" option-value="id" placeholder="Выберите тариф" :disabled="busy" fluid /></label>
       <p v-if="!busy&&!availablePlans.length" class="notice">Создайте или включите тариф в разделе «Тарифы».</p>
       <p v-if="taskError" class="notice error" role="alert">{{ taskError }}</p>
       <div class="modal-actions"><Button :disabled="busy" @click="issueOpen=false">Отмена</Button><Button type="submit" variant="primary" :busy="busy" :disabled="!planId||!owner">Выдать</Button></div>
